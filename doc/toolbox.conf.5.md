@@ -6,7 +6,7 @@ toolbox.conf - Toolbx configuration file
 ## DESCRIPTION
 
 Persistently overrides the default behaviour of `toolbox(1)`. The syntax is
-TOML and the names of the options match their command line counterparts.
+TOML. Options with command line counterparts use the same names.
 Currently, the only supported section is *general*.
 
 ## OPTIONS
@@ -30,6 +30,24 @@ remote registry.
 
 Create a Toolbx container for a different operating system RELEASE than the
 host. Cannot be used with `image`.
+
+**include-env** = ["NAME", ...]
+
+Add environment variables to the built-in list forwarded from the host by
+`toolbox enter` and `toolbox run`. Specify exact, case-sensitive names.
+Variables absent from the host environment are skipped, and variables set to
+an empty string are forwarded.
+
+**exclude-env** = ["NAME", ...]
+
+Remove environment variables from the list forwarded from the host by
+`toolbox enter` and `toolbox run`. Specify exact, case-sensitive names.
+If a name appears in both `include-env` and `exclude-env`, it is excluded.
+Environment variables set by the image, Podman, or the shell can still be
+present in the container.
+
+These options also apply to containers that already exist, starting with the
+next invocation of `toolbox enter` or `toolbox run`.
 
 ## FILES
 
@@ -62,6 +80,13 @@ release = "45"
 image = "registry.fedoraproject.org/fedora-toolbox:45"
 ```
 
+### Customize host environment variables forwarded to a container
+```
+[general]
+include-env = ["EDITOR", "VISUAL"]
+exclude-env = ["SSH_AUTH_SOCK"]
+```
+
 ## SEE ALSO
 
-`toolbox(1)`, `toolbox-create(1)`
+`toolbox(1)`, `toolbox-create(1)`, `toolbox-enter(1)`, `toolbox-run(1)`

@@ -373,9 +373,8 @@ func runCommandWithFallbacks(container string,
 		detachKeysSupported = true
 	}
 
-	envOptions := utils.GetEnvOptionsForPreservedVariables()
+	envOptions := utils.GetEnvOptionsForContainer()
 	for _, env := range environ {
-		logrus.Debugf("%s", env)
 		envOption := "--env=" + env
 		envOptions = append(envOptions, envOption)
 	}
@@ -415,7 +414,11 @@ func runCommandWithFallbacks(container string,
 		logrus.Debugf("Running in container %s:", container)
 		logrus.Debug("podman")
 		for _, arg := range execArgs {
-			logrus.Debugf("%s", arg)
+			if option, found := strings.CutPrefix(arg, "--env="); found {
+				name, _, _ := strings.Cut(option, "=")
+				arg = "--env=" + name
+			}
+			logrus.Debug(arg)
 		}
 
 		exitCode, err := shell.RunWithExitCode("podman", os.Stdin, os.Stdout, stderr, execArgs...)

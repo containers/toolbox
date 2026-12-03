@@ -25,6 +25,42 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestGetEnvOptionsForPreservedVariables(t *testing.T) {
+	t.Setenv("COLORTERM", "test-color")
+	t.Setenv("TOOLBX_TEST_INCLUDE", "test value=with equals")
+	t.Setenv("TOOLBX_TEST_EMPTY", "")
+	t.Setenv("TOOLBX_TEST_EXCLUDE", "excluded")
+	t.Setenv("TOOLBX_TEST_UNSET", "")
+	require.NoError(t, os.Unsetenv("TOOLBX_TEST_UNSET"))
+
+	defaults := getEnvOptionsForPreservedVariables(nil, nil)
+	assert.Contains(t, defaults, "--env=COLORTERM=test-color")
+	assert.NotContains(t, defaults, "--env=TOOLBX_TEST_INCLUDE=test value=with equals")
+
+	include := []string{
+		"COLORTERM",
+		"TOOLBX_TEST_INCLUDE",
+		"TOOLBX_TEST_INCLUDE",
+		"TOOLBX_TEST_EMPTY",
+		"TOOLBX_TEST_EXCLUDE",
+		"TOOLBX_TEST_UNSET",
+	}
+	exclude := []string{"COLORTERM", "TOOLBX_TEST_EXCLUDE", "toolbx_test_include"}
+	options := getEnvOptionsForPreservedVariables(include, exclude)
+
+	var expected []string
+	for _, option := range defaults {
+		if option != "--env=COLORTERM=test-color" {
+			expected = append(expected, option)
+		}
+	}
+	expected = append(expected,
+		"--env=TOOLBX_TEST_INCLUDE=test value=with equals",
+		"--env=TOOLBX_TEST_EMPTY=",
+	)
+	assert.Equal(t, expected, options)
+}
+
 func TestImageReferenceCanBeID(t *testing.T) {
 	testCases := []struct {
 		name string
