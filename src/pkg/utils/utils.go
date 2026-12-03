@@ -24,6 +24,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -274,7 +275,7 @@ func Flock(path string, how int) (*os.File, error) {
 }
 
 func ForwardToHost() (int, error) {
-	envOptions := GetEnvOptionsForPreservedVariables()
+	envOptions := getEnvOptionsForPreservedVariables(nil, nil)
 	toolboxPath := os.Getenv("TOOLBOX_PATH")
 	commandLineArgs := os.Args[1:]
 
@@ -372,19 +373,35 @@ func getDefaultReleaseForDistro(distro string) (string, error) {
 	return release, nil
 }
 
-func GetEnvOptionsForPreservedVariables() []string {
+func GetEnvOptionsForContainer() []string {
+	include := viper.GetStringSlice("general.include-env")
+	exclude := viper.GetStringSlice("general.exclude-env")
+	return getEnvOptionsForPreservedVariables(include, exclude)
+}
+
+func getEnvOptionsForPreservedVariables(include, exclude []string) []string {
 	logrus.Debug("Creating list of environment variables to forward")
+
+	skip := make(map[string]struct{}, len(exclude))
+	for _, variable := range exclude {
+		skip[variable] = struct{}{}
+	}
 
 	var envOptions []string
 
-	for _, variable := range preservedEnvironmentVariables {
+	for _, variable := range slices.Concat(preservedEnvironmentVariables, include) {
+		if _, found := skip[variable]; found {
+			continue
+		}
+		skip[variable] = struct{}{}
+
 		value, found := os.LookupEnv(variable)
 		if !found {
 			logrus.Debugf("%s is unset", variable)
 			continue
 		}
 
-		logrus.Debugf("%s=%s", variable, value)
+		logrus.Debugf("Forwarding %s", variable)
 		envOptions = append(envOptions, fmt.Sprintf("--env=%s=%s", variable, value))
 	}
 
